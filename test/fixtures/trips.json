@@ -1,0 +1,90 @@
+[
+    {
+        "id": "1",
+        "countryCode": "KZ",
+        "countryName": "Kazakhstan",
+        "startDate": "2027-03-10T00:00:00.000Z",
+        "endDate": "2027-03-14T00:00:00.000Z",
+        "budget": 300,
+        "notes": "Charyn canyon and Kolsai lakes",
+        "rating": 5,
+        "status": "planned"
+    },
+    {
+        "id": "2",
+        "countryCode": "TR",
+        "countryName": "Turkey",
+        "startDate": "2027-05-01T00:00:00.000Z",
+        "endDate": "2027-05-08T00:00:00.000Z",
+        "budget": 900,
+        "notes": "Istanbul and Cappadocia",
+        "rating": 4,
+        "status": "booked"
+    },
+    {
+        "id": "3",
+        "countryCode": "GE",
+        "countryName": "Georgia",
+        "startDate": "2026-09-12T00:00:00.000Z",
+        "endDate": "2026-09-18T00:00:00.000Z",
+        "budget": 650,
+        "notes": "Tbilisi, Kazbegi",
+        "rating": 5,
+        "status": "done"
+    },
+    {
+        "id": "4",
+        "countryCode": "JP",
+        "countryName": "Japan",
+        "startDate": "2027-04-02T00:00:00.000Z",
+        "endDate": "2027-04-12T00:00:00.000Z",
+        "budget": 2500,
+        "notes": "Sakura season in Kyoto",
+        "rating": 5,
+        "status": "planned"
+    },
+    {
+        "id": "5",
+        "countryCode": "AE",
+        "countryName": "United Arab Emirates",
+        "startDate": "2026-11-20T00:00:00.000Z",
+        "endDate": "2026-11-25T00:00:00.000Z",
+        "budget": 1200,
+        "notes": "Dubai with family",
+        "rating": 3,
+        "status": "done"
+    },
+    {
+        "id": "6",
+        "countryCode": "IT",
+        "countryName": "Italy",
+        "startDate": "2027-07-15T00:00:00.000Z",
+        "endDate": "2027-07-25T00:00:00.000Z",
+        "budget": 2000,
+        "notes": "Rome, Florence, Venice",
+        "rating": 4,
+        "status": "planned"
+    },
+    {
+        "id": "7",
+        "countryCode": "KR",
+        "countryName": "South Korea",
+        "startDate": "2027-02-05T00:00:00.000Z",
+        "endDate": "2027-02-12T00:00:00.000Z",
+        "budget": 1500,
+        "notes": "Seoul and Busan",
+        "rating": 4,
+        "status": "booked"
+    },
+    {
+        "id": "8",
+        "countryCode": "FR",
+        "countryName": "France",
+        "startDate": "2027-09-01T00:00:00.000Z",
+        "endDate": "2027-09-07T00:00:00.000Z",
+        "budget": 1800,
+        "notes": "Paris museums",
+        "rating": 5,
+        "status": "planned"
+    }
+]
