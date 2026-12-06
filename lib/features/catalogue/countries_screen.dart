@@ -1,3 +1,5 @@
+import 'country_details_screen.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -120,6 +122,13 @@ class _CountriesScreenState extends State<CountriesScreen> {
           ' • ${country.populationLabel}',
         ),
         trailing: const Icon(Icons.chevron_right),
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => CountryDetailsScreen(country: country),
+            ),
+          );
+        },
       ),
     );
   }

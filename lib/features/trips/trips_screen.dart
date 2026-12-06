@@ -1,0 +1,177 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/widgets/async_state_view.dart';
+import 'trip.dart';
+import 'trip_notifier.dart';
+import 'trip_form_screen.dart';
+
+class TripsScreen extends StatelessWidget {
+  const TripsScreen({super.key});
+
+  Future<void> _openForm(BuildContext context, {Trip? trip}) async {
+    final notifier = context.read<TripNotifier>();
+
+    final result = await Navigator.of(context).push<Trip>(
+      MaterialPageRoute<Trip>(builder: (_) => TripFormScreen(trip: trip)),
+    );
+
+    if (result == null || !context.mounted) return;
+
+    final success = trip == null
+        ? await notifier.create(result)
+        : await notifier.update(result);
+
+    if (!context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? (trip == null ? 'Trip created' : 'Trip updated')
+              : notifier.error?.message ?? 'Could not save trip',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _deleteTrip(BuildContext context, Trip trip) async {
+    final notifier = context.read<TripNotifier>();
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete trip?'),
+        content: Text(
+          'Are you sure you want to delete your trip '
+          'to ${trip.countryName}?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+
+    final success = await notifier.delete(trip.id);
+
+    if (!context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? 'Trip deleted'
+              : notifier.error?.message ?? 'Could not delete trip',
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final notifier = context.watch<TripNotifier>();
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('My Trips')),
+      floatingActionButton: FloatingActionButton(
+        onPressed: notifier.isLoading ? null : () => _openForm(context),
+        child: const Icon(Icons.add),
+      ),
+      body: AsyncStateView(
+        isLoading: notifier.isLoading,
+        error: notifier.error?.message,
+        isEmpty: notifier.items.isEmpty,
+        onRetry: () => unawaited(notifier.load()),
+        emptyMessage: 'No trips yet',
+        emptyActionLabel: 'Add your first trip',
+        onEmptyAction: () => _openForm(context),
+        child: RefreshIndicator(
+          onRefresh: notifier.load,
+          child: ListView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
+            itemCount: notifier.items.length,
+            itemBuilder: (context, index) {
+              return _tripCard(context, notifier.items[index]);
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _tripCard(BuildContext context, Trip trip) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.flight_takeoff),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    trip.countryName,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                Chip(label: Text(trip.status)),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '${_formatDate(trip.startDate)} — '
+              '${_formatDate(trip.endDate)}',
+            ),
+            const SizedBox(height: 8),
+            Text('Duration: ${trip.durationDays} days'),
+            Text('Budget: ${trip.budget.toStringAsFixed(0)}'),
+            Text('Rating: ${trip.rating}/5'),
+            const SizedBox(height: 8),
+            Text(trip.notes),
+            const Divider(),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                IconButton(
+                  tooltip: 'Edit trip',
+                  onPressed: () => _openForm(context, trip: trip),
+                  icon: const Icon(Icons.edit_outlined),
+                ),
+                IconButton(
+                  tooltip: 'Delete trip',
+                  onPressed: () => _deleteTrip(context, trip),
+                  icon: Icon(
+                    Icons.delete_outline,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _formatDate(DateTime date) {
+    return '${date.day}.${date.month}.${date.year}';
+  }
+}

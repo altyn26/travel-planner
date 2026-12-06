@@ -12,12 +12,12 @@ import 'features/catalogue/country_repository.dart';
 import 'features/catalogue/fake_country_repository.dart';
 import 'features/catalogue/http_country_repository.dart';
 import 'features/catalogue/country_notifier.dart';
-import 'features/catalogue/countries_screen.dart';
-
+import 'home_screen.dart';
 import 'features/trips/trip_repository.dart';
 import 'features/trips/fake_trip_repository.dart';
 import 'features/trips/http_trip_repository.dart';
 import 'features/trips/trip_notifier.dart';
+import 'features/trips/trip.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,7 +31,32 @@ void main() {
         );
 
   final TripRepository tripRepository = Env.useFakes
-      ? FakeTripRepository()
+      ? FakeTripRepository(
+          initialTrips: [
+            Trip(
+              id: '1',
+              countryCode: 'KZ',
+              countryName: 'Kazakhstan',
+              startDate: DateTime(2027, 3, 10),
+              endDate: DateTime(2027, 3, 14),
+              budget: 300,
+              notes: 'Charyn canyon and Kolsai lakes',
+              rating: 5,
+              status: 'planned',
+            ),
+            Trip(
+              id: '2',
+              countryCode: 'JP',
+              countryName: 'Japan',
+              startDate: DateTime(2027, 4, 5),
+              endDate: DateTime(2027, 4, 12),
+              budget: 1500,
+              notes: 'Explore Tokyo and Kyoto',
+              rating: 4,
+              status: 'booked',
+            ),
+          ],
+        )
       : HttpTripRepository(
           ApiClient(
             http.Client(),
@@ -50,7 +75,13 @@ void main() {
             return notifier;
           },
         ),
-        ChangeNotifierProvider(create: (_) => TripNotifier(tripRepository)),
+        ChangeNotifierProvider(
+          create: (_) {
+            final notifier = TripNotifier(tripRepository);
+            unawaited(notifier.load());
+            return notifier;
+          },
+        ),
       ],
       child: const MyApp(),
     ),
@@ -77,7 +108,7 @@ class MyApp extends StatelessWidget {
         useMaterial3: true,
       ),
       themeMode: ThemeMode.system,
-      home: const CountriesScreen(),
+      home: const HomeScreen(),
     );
   }
 }
