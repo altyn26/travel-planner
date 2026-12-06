@@ -12,17 +12,43 @@ import 'features/catalogue/country_repository.dart';
 import 'features/catalogue/fake_country_repository.dart';
 import 'features/catalogue/http_country_repository.dart';
 import 'features/catalogue/country_notifier.dart';
-import 'home_screen.dart';
+
 import 'features/trips/trip_repository.dart';
 import 'features/trips/fake_trip_repository.dart';
 import 'features/trips/http_trip_repository.dart';
 import 'features/trips/trip_notifier.dart';
 import 'features/trips/trip.dart';
+import 'features/auth/auth_repository.dart';
+import 'features/auth/http_auth_repository.dart';
+import 'features/auth/fake_auth_repository.dart';
+import 'features/auth/auth_notifier.dart';
+import 'features/auth/auth_gate.dart';
 
-void main() {
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'features/settings/settings_notifier.dart';
+
+import 'package:flutter/foundation.dart';
+
+import 'core/storage/country_cache.dart';
+
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  final prefs = await SharedPreferences.getInstance();
+
   const secureStore = SecureStore();
+
+  final AuthRepository authRepository = Env.useFakes
+      ? FakeAuthRepository()
+      : HttpAuthRepository(
+          ApiClient(
+            http.Client(),
+            host: Env.authHost,
+            secureStore: secureStore,
+          ),
+          secureStore,
+        );
 
   final CountryRepository countryRepository = Env.useFakes
       ? FakeCountryRepository()
@@ -68,10 +94,23 @@ void main() {
   runApp(
     MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => SettingsNotifier(prefs)),
         ChangeNotifierProvider(
           create: (_) {
-            final notifier = CountryNotifier(countryRepository);
+            final notifier = AuthNotifier(authRepository);
+            unawaited(notifier.initialize());
+            return notifier;
+          },
+        ),
+        ChangeNotifierProvider(
+          create: (_) {
+            final notifier = CountryNotifier(
+              countryRepository,
+              cache: kIsWeb || Env.useFakes ? null : CountryCache(),
+            );
+
             unawaited(notifier.load());
+
             return notifier;
           },
         ),
@@ -93,6 +132,7 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final settings = context.watch<SettingsNotifier>();
     return MaterialApp(
       title: 'Travel Planner',
       debugShowCheckedModeBanner: false,
@@ -107,8 +147,8 @@ class MyApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      themeMode: ThemeMode.system,
-      home: const HomeScreen(),
+      themeMode: settings.themeMode,
+      home: const AuthGate(),
     );
   }
 }

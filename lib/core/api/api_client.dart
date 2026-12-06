@@ -47,7 +47,10 @@ class ApiClient {
 
     request.headers['Accept'] = 'application/json';
 
-    if (token != null && token.isNotEmpty) {
+    if (host == 'dummyjson.com' &&
+        path != '/auth/login' &&
+        token != null &&
+        token.isNotEmpty) {
       request.headers['Authorization'] = 'Bearer $token';
     }
 

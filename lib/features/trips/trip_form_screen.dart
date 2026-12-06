@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 import 'trip.dart';
+import '../catalogue/country.dart';
 
 class TripFormScreen extends StatefulWidget {
-  const TripFormScreen({super.key, this.trip});
+  const TripFormScreen({super.key, this.trip, this.country});
 
   final Trip? trip;
+  final Country? country;
 
   @override
   State<TripFormScreen> createState() => _TripFormScreenState();
@@ -30,9 +32,13 @@ class _TripFormScreenState extends State<TripFormScreen> {
 
     final trip = widget.trip;
 
-    _countryController = TextEditingController(text: trip?.countryName ?? '');
+    _countryController = TextEditingController(
+      text: trip?.countryName ?? widget.country?.name.common ?? '',
+    );
 
-    _codeController = TextEditingController(text: trip?.countryCode ?? '');
+    _codeController = TextEditingController(
+      text: trip?.countryCode ?? widget.country?.code ?? '',
+    );
 
     _budgetController = TextEditingController(
       text: trip?.budget.toString() ?? '',

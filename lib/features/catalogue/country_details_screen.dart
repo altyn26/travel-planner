@@ -3,10 +3,40 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'country.dart';
 
+import 'package:provider/provider.dart';
+
+import '../trips/trip.dart';
+import '../trips/trip_form_screen.dart';
+import '../trips/trip_notifier.dart';
+
 class CountryDetailsScreen extends StatelessWidget {
   const CountryDetailsScreen({super.key, required this.country});
 
   final Country country;
+
+  Future<void> _planTrip(BuildContext context) async {
+    final notifier = context.read<TripNotifier>();
+
+    final trip = await Navigator.of(context).push<Trip>(
+      MaterialPageRoute<Trip>(builder: (_) => TripFormScreen(country: country)),
+    );
+
+    if (trip == null || !context.mounted) return;
+
+    final success = await notifier.create(trip);
+
+    if (!context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? 'Trip added to My Trips'
+              : notifier.error?.message ?? 'Could not create trip',
+        ),
+      ),
+    );
+  }
 
   Future<void> _openMap(BuildContext context) async {
     final url = country.mapsUrl;
@@ -59,6 +89,14 @@ class CountryDetailsScreen extends StatelessWidget {
             country.currency?.code ?? 'Unknown',
           ),
           const SizedBox(height: 20),
+          FilledButton.icon(
+            onPressed: context.watch<TripNotifier>().isLoading
+                ? null
+                : () => _planTrip(context),
+            icon: const Icon(Icons.flight_takeoff),
+            label: const Text('Plan a Trip'),
+          ),
+          const SizedBox(height: 12),
           if (country.mapsUrl != null)
             FilledButton.icon(
               onPressed: () => _openMap(context),

@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../core/widgets/async_state_view.dart';
 import 'country.dart';
 import 'country_notifier.dart';
+import '../../core/widgets/offline_banner.dart';
 
 class CountriesScreen extends StatefulWidget {
   const CountriesScreen({super.key});
@@ -58,6 +59,7 @@ class _CountriesScreenState extends State<CountriesScreen> {
               ),
             ),
           ),
+          if (notifier.isOffline) const OfflineBanner(),
           Expanded(
             child: AsyncStateView(
               isLoading: notifier.isLoading,
