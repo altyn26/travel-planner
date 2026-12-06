@@ -1,8 +1,8 @@
 import '../../core/api/api_exception.dart';
 import 'country.dart';
-import 'country_currency.dart';
-import 'country_flag.dart';
 import 'country_name.dart';
+import 'country_flag.dart';
+import 'country_currency.dart';
 import 'country_page.dart';
 import 'country_repository.dart';
 
@@ -35,6 +35,18 @@ class FakeCountryRepository implements CountryRepository {
       mapsUrl: 'https://goo.gl/maps/8VohJGu7ShuzZYyeA',
     ),
     Country(
+      code: 'TR',
+      name: CountryName(common: 'Turkey', official: 'Republic of Türkiye'),
+      flag: CountryFlag(
+        png: 'https://flags.restcountries.com/v5/w640/tr.png',
+        emoji: '🇹🇷',
+      ),
+      region: 'Asia',
+      population: 85000000,
+      capital: 'Ankara',
+      currency: CountryCurrency(code: 'TRY', name: 'Turkish lira', symbol: '₺'),
+    ),
+    Country(
       code: 'JP',
       name: CountryName(common: 'Japan', official: 'Japan'),
       flag: CountryFlag(
@@ -45,18 +57,6 @@ class FakeCountryRepository implements CountryRepository {
       population: 124000000,
       capital: 'Tokyo',
       currency: CountryCurrency(code: 'JPY', name: 'Japanese yen', symbol: '¥'),
-    ),
-    Country(
-      code: 'FR',
-      name: CountryName(common: 'France', official: 'French Republic'),
-      flag: CountryFlag(
-        png: 'https://flags.restcountries.com/v5/w640/fr.png',
-        emoji: '🇫🇷',
-      ),
-      region: 'Europe',
-      population: 68000000,
-      capital: 'Paris',
-      currency: CountryCurrency(code: 'EUR', name: 'Euro', symbol: '€'),
     ),
   ];
 
@@ -76,11 +76,12 @@ class FakeCountryRepository implements CountryRepository {
   }) async {
     _checkFailure();
 
-    final normalized = query.trim().toLowerCase();
+    final text = query.trim().toLowerCase();
 
     final filtered = _countries.where((country) {
-      return country.name.common.toLowerCase().contains(normalized) ||
-          country.code.toLowerCase().contains(normalized);
+      return country.name.common.toLowerCase().contains(text) ||
+          country.name.official.toLowerCase().contains(text) ||
+          country.code.toLowerCase() == text;
     }).toList();
 
     final items = filtered.skip(offset).take(limit).toList();

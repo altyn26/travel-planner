@@ -6,19 +6,9 @@ import 'country_page.dart';
 import 'country_repository.dart';
 
 class HttpCountryRepository implements CountryRepository {
-  const HttpCountryRepository(this._api);
+  HttpCountryRepository(this._api);
 
   final ApiClient _api;
-
-  CountryPage _parsePage(dynamic json) {
-    try {
-      return CountryPage.fromJson(json as Map<String, dynamic>);
-    } on TypeError catch (error) {
-      throw BadResponseException('Country: invalid field type: $error');
-    } on FormatException catch (error) {
-      throw BadResponseException('Country: invalid field format: $error');
-    }
-  }
 
   @override
   Future<CountryPage> search({
@@ -26,32 +16,48 @@ class HttpCountryRepository implements CountryRepository {
     int limit = 25,
     int offset = 0,
   }) async {
-    final data = await _api.get(
-      '/countries/v5/names.common',
+    final text = query.trim();
+
+    final path = text.isEmpty ? '/countries/v5' : '/countries/v5/names.common';
+
+    final json = await _api.get(
+      path,
       query: {
-        'q': query.trim(),
         'api-key': Env.countriesApiKey,
+        if (text.isNotEmpty) 'q': text,
         'limit': '$limit',
         'offset': '$offset',
       },
     );
 
-    return _parsePage(data);
+    return _parsePage(json);
   }
 
   @override
   Future<Country> getByCode(String code) async {
-    final data = await _api.get(
+    final json = await _api.get(
       '/countries/v5/codes.alpha_2',
-      query: {'q': code.toUpperCase(), 'api-key': Env.countriesApiKey},
+      query: {'api-key': Env.countriesApiKey, 'q': code.toUpperCase()},
     );
 
-    final page = _parsePage(data);
+    final page = _parsePage(json);
 
-    if (page.items.isEmpty) {
-      throw const NotFoundException();
+    for (final country in page.items) {
+      if (country.code == code.toUpperCase()) {
+        return country;
+      }
     }
 
-    return page.items.first;
+    throw const NotFoundException();
+  }
+
+  CountryPage _parsePage(dynamic json) {
+    try {
+      return CountryPage.fromJson(json as Map<String, dynamic>);
+    } on TypeError catch (error) {
+      throw BadResponseException('Countries: invalid response: $error');
+    } on FormatException catch (error) {
+      throw BadResponseException('Countries: invalid format: $error');
+    }
   }
 }
