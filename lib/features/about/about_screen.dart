@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -32,12 +33,29 @@ class AboutScreen extends StatelessWidget {
           FutureBuilder<PackageInfo>(
             future: PackageInfo.fromPlatform(),
             builder: (context, snapshot) {
+              final info = snapshot.data;
               return ListTile(
                 leading: const Icon(Icons.info_outline),
                 title: const Text('Version'),
-                subtitle: Text(snapshot.data?.version ?? 'Unavailable'),
+                // version name for people (1.0.0), build number for the store (1)
+                subtitle: Text(
+                  info == null
+                      ? 'Unavailable'
+                      : '${info.version} (${info.buildNumber})',
+                ),
               );
             },
+          ),
+          const ListTile(
+            leading: Icon(Icons.build_outlined),
+            title: Text('Build mode'),
+            subtitle: Text(
+              kReleaseMode
+                  ? 'release'
+                  : kProfileMode
+                  ? 'profile'
+                  : 'debug',
+            ),
           ),
           const ListTile(
             leading: Icon(Icons.settings),
