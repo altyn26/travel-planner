@@ -8,6 +8,8 @@ import 'trip.dart';
 import 'trip_notifier.dart';
 import 'trip_form_screen.dart';
 import 'trip_with_country.dart';
+import '../../core/api/error_message.dart';
+import '../auth/auth_notifier.dart';
 
 class TripsScreen extends StatelessWidget {
   const TripsScreen({super.key});
@@ -32,7 +34,7 @@ class TripsScreen extends StatelessWidget {
         content: Text(
           success
               ? (trip == null ? 'Trip created' : 'Trip updated')
-              : notifier.error?.message ?? 'Could not save trip',
+              : errorMessageOr(notifier.error, 'Could not save trip'),
         ),
       ),
     );
@@ -73,7 +75,7 @@ class TripsScreen extends StatelessWidget {
         content: Text(
           success
               ? 'Trip deleted'
-              : notifier.error?.message ?? 'Could not delete trip',
+              : errorMessageOr(notifier.error, 'Could not delete trip'),
         ),
       ),
     );
@@ -91,7 +93,8 @@ class TripsScreen extends StatelessWidget {
       ),
       body: AsyncStateView(
         isLoading: notifier.isLoading,
-        error: notifier.error?.message,
+        error: notifier.error,
+        onSignIn: () => unawaited(context.read<AuthNotifier>().logout()),
         isEmpty: notifier.items.isEmpty,
         onRetry: () => unawaited(notifier.load()),
         emptyMessage: 'No trips yet',

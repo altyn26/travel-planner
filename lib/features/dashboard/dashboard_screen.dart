@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../core/widgets/async_state_view.dart';
 import '../trips/trip.dart';
 import '../trips/trip_notifier.dart';
+import '../auth/auth_notifier.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -18,7 +19,8 @@ class DashboardScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Travel Dashboard')),
       body: AsyncStateView(
         isLoading: notifier.isLoading,
-        error: notifier.error?.message,
+        error: notifier.error,
+        onSignIn: () => unawaited(context.read<AuthNotifier>().logout()),
         isEmpty: notifier.items.isEmpty,
         onRetry: () => unawaited(notifier.load()),
         emptyMessage: 'Add trips to see your statistics',
