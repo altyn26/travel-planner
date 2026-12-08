@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -16,11 +17,17 @@ void main() {
     FlutterSecureStorage.setMockInitialValues({});
   });
 
-  ApiClient createClient(MockClient mockClient) {
+  ApiClient createClient(
+    MockClient mockClient, {
+    bool sendToken = false,
+    Duration timeout = ApiClient.defaultTimeout,
+  }) {
     return ApiClient(
       mockClient,
       host: 'example.com',
       secureStore: const SecureStore(),
+      sendToken: sendToken,
+      timeout: timeout,
     );
   }
 
@@ -34,6 +41,16 @@ void main() {
     final result = await client.get('/countries');
 
     expect(result['name'], 'Kazakhstan');
+  });
+
+  test('empty body returns null', () async {
+    final client = createClient(
+      MockClient((request) async => http.Response('', 200)),
+    );
+
+    final result = await client.get('/trips/1');
+
+    expect(result, isNull);
   });
 
   test('404 throws NotFoundException', () async {
@@ -75,17 +92,73 @@ void main() {
     );
   });
 
-  test('401 throws UnauthorizedException', () async {
+  test('server that never answers throws NoConnectionException', () async {
     final client = createClient(
-      MockClient((request) async {
-        return http.Response('Unauthorized', 401);
-      }),
+      // this Future never completes, so the timeout fires
+      MockClient((request) => Completer<http.Response>().future),
+      timeout: const Duration(milliseconds: 50),
     );
 
     await expectLater(
       client.get('/countries'),
+      throwsA(isA<NoConnectionException>()),
+    );
+  });
+
+  test('401 with token throws UnauthorizedException', () async {
+    final client = createClient(
+      MockClient((request) async => http.Response('Unauthorized', 401)),
+      sendToken: true,
+    );
+
+    await expectLater(
+      client.get('/auth/me'),
       throwsA(isA<UnauthorizedException>()),
     );
+  });
+
+  test('401 without token throws BadResponseException', () async {
+    final client = createClient(
+      MockClient((request) async => http.Response('Unauthorized', 401)),
+    );
+
+    await expectLater(
+      client.get('/countries'),
+      throwsA(isA<BadResponseException>()),
+    );
+  });
+
+  test('sends Bearer token when sendToken is true', () async {
+    FlutterSecureStorage.setMockInitialValues({'auth_token': 'abc123'});
+    String? header;
+
+    final client = createClient(
+      MockClient((request) async {
+        header = request.headers['Authorization'];
+        return http.Response('{}', 200);
+      }),
+      sendToken: true,
+    );
+
+    await client.get('/auth/me');
+
+    expect(header, 'Bearer abc123');
+  });
+
+  test('does not send token when sendToken is false', () async {
+    FlutterSecureStorage.setMockInitialValues({'auth_token': 'abc123'});
+    String? header;
+
+    final client = createClient(
+      MockClient((request) async {
+        header = request.headers['Authorization'];
+        return http.Response('{}', 200);
+      }),
+    );
+
+    await client.get('/countries');
+
+    expect(header, isNull);
   });
 
   test('Invalid JSON throws BadResponseException', () async {

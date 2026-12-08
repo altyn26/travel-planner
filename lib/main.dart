@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 
 import 'core/api/api_client.dart';
@@ -42,10 +41,10 @@ Future<void> main() async {
   final AuthRepository authRepository = Env.useFakes
       ? FakeAuthRepository()
       : HttpAuthRepository(
-          ApiClient(
-            http.Client(),
+          ApiClient.create(
             host: Env.authHost,
             secureStore: secureStore,
+            sendToken: true, // only the auth API receives the user token
           ),
           secureStore,
         );
@@ -53,7 +52,7 @@ Future<void> main() async {
   final CountryRepository countryRepository = Env.useFakes
       ? FakeCountryRepository()
       : HttpCountryRepository(
-          ApiClient(http.Client(), host: Env.host, secureStore: secureStore),
+          ApiClient.create(host: Env.host, secureStore: secureStore),
         );
 
   final TripRepository tripRepository = Env.useFakes
@@ -84,11 +83,7 @@ Future<void> main() async {
           ],
         )
       : HttpTripRepository(
-          ApiClient(
-            http.Client(),
-            host: Env.tripsHost,
-            secureStore: secureStore,
-          ),
+          ApiClient.create(host: Env.tripsHost, secureStore: secureStore),
         );
 
   runApp(
