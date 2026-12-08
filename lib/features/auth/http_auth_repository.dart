@@ -34,7 +34,22 @@ class HttpAuthRepository implements AuthRepository {
   Future<bool> isLoggedIn() async {
     final token = await _secureStore.readToken();
 
-    return token != null && token.isNotEmpty;
+    if (token == null || token.isEmpty) {
+      return false;
+    }
+
+    try {
+      await _api.get('/auth/me');
+
+      return true;
+    } on UnauthorizedException {
+      await _secureStore.deleteToken();
+
+      return false;
+    } on NoConnectionException {
+      // Keep the saved session when offline.
+      return true;
+    }
   }
 
   @override

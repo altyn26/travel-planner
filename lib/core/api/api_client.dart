@@ -91,6 +91,13 @@ class ApiClient {
 
   void _check(int statusCode, String method) {
     if (statusCode == 401) {
+      if (host == 'api.restcountries.com') {
+        throw const BadResponseException(
+          'Countries API authorization failed. '
+          'Check the API configuration.',
+        );
+      }
+
       throw const UnauthorizedException();
     }
 

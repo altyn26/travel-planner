@@ -7,6 +7,7 @@ import '../../core/widgets/async_state_view.dart';
 import 'trip.dart';
 import 'trip_notifier.dart';
 import 'trip_form_screen.dart';
+import 'trip_with_country.dart';
 
 class TripsScreen extends StatelessWidget {
   const TripsScreen({super.key});
@@ -101,9 +102,9 @@ class TripsScreen extends StatelessWidget {
           child: ListView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
-            itemCount: notifier.items.length,
+            itemCount: notifier.enrichedItems.length,
             itemBuilder: (context, index) {
-              return _tripCard(context, notifier.items[index]);
+              return _tripCard(context, notifier.enrichedItems[index]);
             },
           ),
         ),
@@ -111,7 +112,9 @@ class TripsScreen extends StatelessWidget {
     );
   }
 
-  Widget _tripCard(BuildContext context, Trip trip) {
+  Widget _tripCard(BuildContext context, TripWithCountry item) {
+    final trip = item.trip;
+
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -121,15 +124,25 @@ class TripsScreen extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.flight_takeoff),
+                Text(item.flag, style: const TextStyle(fontSize: 32)),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    trip.countryName,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.countryName,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      if (item.hasCountryDetails)
+                        Text(
+                          '${item.capital} · ${item.region}',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                    ],
                   ),
                 ),
                 Chip(label: Text(trip.status)),
@@ -143,9 +156,20 @@ class TripsScreen extends StatelessWidget {
             const SizedBox(height: 8),
             Text('Duration: ${trip.durationDays} days'),
             Text('Budget: ${trip.budget.toStringAsFixed(0)}'),
+            Text('Daily budget: ${item.dailyBudget.toStringAsFixed(2)}'),
+            if (item.hasCountryDetails)
+              Text('Local currency: ${item.currencyCode}'),
             Text('Rating: ${trip.rating}/5'),
             const SizedBox(height: 8),
             Text(trip.notes),
+            if (!item.hasCountryDetails)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  'Country details unavailable',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
             const Divider(),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,

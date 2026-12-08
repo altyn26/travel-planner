@@ -13,14 +13,63 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/storage/photo_service.dart';
 
+import 'package:image_picker/image_picker.dart';
+import 'package:permission_handler/permission_handler.dart';
+
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   Future<void> _changePhoto(BuildContext context) async {
     final settings = context.read<SettingsNotifier>();
+    final service = PhotoService();
+
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Choose from gallery'),
+              onTap: () {
+                Navigator.pop(context, ImageSource.gallery);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined),
+              title: const Text('Take a photo'),
+              onTap: () {
+                Navigator.pop(context, ImageSource.camera);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (source == null || !context.mounted) return;
 
     try {
-      final path = await PhotoService().pickPhoto();
+      if (source == ImageSource.camera) {
+        final status = await service.requestCameraPermission();
+
+        if (!context.mounted) return;
+
+        if (status.isPermanentlyDenied) {
+          await _showPermissionDialog(context, service);
+          return;
+        }
+
+        if (!status.isGranted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Camera access is unavailable')),
+          );
+          return;
+        }
+      }
+
+      final path = await service.pickPhoto(source: source);
 
       if (path == null || !context.mounted) return;
 
@@ -31,6 +80,36 @@ class SettingsScreen extends StatelessWidget {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Could not select photo')));
+    }
+  }
+
+  Future<void> _showPermissionDialog(
+    BuildContext context,
+    PhotoService service,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Camera permission required'),
+        content: const Text(
+          'Camera access is disabled. '
+          'You can enable it in application settings.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Open settings'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && context.mounted) {
+      await service.openSettings();
     }
   }
 

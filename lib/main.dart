@@ -116,7 +116,10 @@ Future<void> main() async {
         ),
         ChangeNotifierProvider(
           create: (_) {
-            final notifier = TripNotifier(tripRepository);
+            final notifier = TripNotifier(
+              tripRepository,
+              countryRepository: countryRepository,
+            );
             unawaited(notifier.load());
             return notifier;
           },

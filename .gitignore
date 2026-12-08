@@ -52,4 +52,5 @@ app.*.map.json
 *.keystore
 android/key.properties
 
-build/symbols/
+build/symbols/env/local.json
+env/local.json

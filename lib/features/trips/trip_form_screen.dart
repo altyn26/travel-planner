@@ -25,6 +25,37 @@ class _TripFormScreenState extends State<TripFormScreen> {
   late DateTime _endDate;
   late String _status;
   late int _rating;
+  late final List<Object> _initialValues;
+
+  bool _allowPop = false;
+  bool _dialogOpen = false;
+
+  List<Object> get _currentValues => [
+    _countryController.text,
+    _codeController.text,
+    _budgetController.text,
+    _notesController.text,
+    _startDate,
+    _endDate,
+    _status,
+    _rating,
+  ];
+
+  bool get _isDirty {
+    final current = _currentValues;
+
+    for (int i = 0; i < current.length; i++) {
+      if (current[i] != _initialValues[i]) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  void _onFieldChanged() {
+    setState(() {});
+  }
 
   @override
   void initState() {
@@ -51,6 +82,12 @@ class _TripFormScreenState extends State<TripFormScreen> {
 
     _status = trip?.status ?? 'planned';
     _rating = trip?.rating ?? 3;
+    _initialValues = _currentValues;
+
+    _countryController.addListener(_onFieldChanged);
+    _codeController.addListener(_onFieldChanged);
+    _budgetController.addListener(_onFieldChanged);
+    _notesController.addListener(_onFieldChanged);
   }
 
   @override
@@ -89,6 +126,51 @@ class _TripFormScreenState extends State<TripFormScreen> {
     return '${date.day}.${date.month}.${date.year}';
   }
 
+  Future<void> _confirmDiscard() async {
+    if (_dialogOpen) return;
+
+    _dialogOpen = true;
+
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Discard changes?'),
+        content: const Text(
+          'You have unsaved changes. '
+          'Are you sure you want to leave?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep editing'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Discard'),
+          ),
+        ],
+      ),
+    );
+
+    _dialogOpen = false;
+
+    if (discard != true || !mounted) return;
+
+    _closeForm();
+  }
+
+  void _closeForm([Trip? trip]) {
+    setState(() {
+      _allowPop = true;
+    });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      Navigator.pop(context, trip);
+    });
+  }
+
   void _save() {
     if (!_formKey.currentState!.validate()) return;
 
@@ -111,31 +193,39 @@ class _TripFormScreenState extends State<TripFormScreen> {
       status: _status,
     );
 
-    Navigator.pop(context, trip);
+    _closeForm(trip);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.trip == null ? 'Add Trip' : 'Edit Trip'),
-      ),
-      body: Form(
-        key: _formKey,
-        autovalidateMode: AutovalidateMode.onUserInteraction,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            ..._buildTextFields(),
-            ..._buildDateFields(),
-            ..._buildDropdowns(),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: _save,
-              icon: const Icon(Icons.check),
-              label: const Text('Save Trip'),
-            ),
-          ],
+    return PopScope<Trip>(
+      canPop: _allowPop || !_isDirty,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+
+        await _confirmDiscard();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(widget.trip == null ? 'Add Trip' : 'Edit Trip'),
+        ),
+        body: Form(
+          key: _formKey,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              ..._buildTextFields(),
+              ..._buildDateFields(),
+              ..._buildDropdowns(),
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: _save,
+                icon: const Icon(Icons.check),
+                label: const Text('Save Trip'),
+              ),
+            ],
+          ),
         ),
       ),
     );
