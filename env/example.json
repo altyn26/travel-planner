@@ -1,0 +1,4 @@
+{
+  "ENV": "prod",
+  "COUNTRIES_API_KEY": "rc_live_PUT_YOUR_KEY_HERE"
+}
