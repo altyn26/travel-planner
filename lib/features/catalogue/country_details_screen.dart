@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../trips/trip.dart';
 import '../trips/trip_form_screen.dart';
 import '../trips/trip_notifier.dart';
+import '../../core/api/error_message.dart';
 
 class CountryDetailsScreen extends StatelessWidget {
   const CountryDetailsScreen({super.key, required this.country});
@@ -32,7 +33,7 @@ class CountryDetailsScreen extends StatelessWidget {
         content: Text(
           success
               ? 'Trip added to My Trips'
-              : notifier.error?.message ?? 'Could not create trip',
+              : errorMessageOr(notifier.error, 'Could not create trip'),
         ),
       ),
     );

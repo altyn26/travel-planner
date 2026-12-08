@@ -15,6 +15,7 @@ import '../../core/storage/photo_service.dart';
 
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
+import '../../core/api/error_message.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -211,7 +212,7 @@ class SettingsScreen extends StatelessWidget {
             icon: const Icon(Icons.logout),
             label: const Text('Sign Out'),
           ),
-          if (auth.error != null) Text(auth.error!.message),
+          if (auth.error case final error?) Text(errorMessage(error)),
         ],
       ),
     );

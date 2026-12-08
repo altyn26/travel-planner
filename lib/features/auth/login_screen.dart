@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'auth_notifier.dart';
+import '../../core/api/api_exception.dart';
+import '../../core/api/error_message.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -23,6 +25,14 @@ class _LoginScreenState extends State<LoginScreen> {
     _usernameController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  /// On the login screen 401 and 400 mean wrong credentials,
+  /// not an expired session.
+  String _loginMessage(ApiException error) {
+    final wrongCredentials = error is UnauthorizedException ||
+        (error is ClientException && error.statusCode == 400);
+    return wrongCredentials ? 'Wrong username or password' : errorMessage(error);
   }
 
   Future<void> _login() async {
@@ -58,9 +68,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 16),
                     _buildPassword(),
                     const SizedBox(height: 16),
-                    if (auth.error != null)
+                    if (auth.error case final error?)
                       Text(
-                        auth.error!.message,
+                        _loginMessage(error),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.error,

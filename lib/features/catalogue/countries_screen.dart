@@ -8,6 +8,8 @@ import '../../core/widgets/offline_banner.dart';
 import 'country.dart';
 import 'country_details_screen.dart';
 import 'country_notifier.dart';
+import '../../core/api/error_message.dart';
+import '../auth/auth_notifier.dart';
 
 class CountriesScreen extends StatefulWidget {
   const CountriesScreen({super.key});
@@ -81,7 +83,9 @@ class _CountriesScreenState extends State<CountriesScreen> {
           Expanded(
             child: AsyncStateView(
               isLoading: notifier.isLoading,
-              error: notifier.error?.message,
+              error: notifier.error,
+              onSignIn: () =>
+                  unawaited(context.read<AuthNotifier>().logout()),
               isEmpty: notifier.items.isEmpty,
               onRetry: () => unawaited(notifier.load()),
               emptyMessage: 'No countries found',
@@ -199,7 +203,9 @@ class _CountriesScreenState extends State<CountriesScreen> {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            Text(notifier.paginationError!.message),
+            Text(
+              errorMessageOr(notifier.paginationError, 'Could not load more'),
+            ),
             TextButton.icon(
               onPressed: () => unawaited(notifier.loadMore()),
               icon: const Icon(Icons.refresh),
