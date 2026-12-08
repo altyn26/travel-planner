@@ -10,13 +10,40 @@ import '../storage/secure_store.dart';
 import 'api_exception.dart';
 
 class ApiClient {
-  ApiClient(this._client, {required this.host, required this.secureStore});
+  ApiClient(
+    this._client, {
+    required this.host,
+    required this.secureStore,
+    this.sendToken = false,
+    this.timeout = defaultTimeout,
+  });
+
+  /// For main.dart: the http.Client is created here,
+  /// so main.dart does not import package:http (R10).
+  factory ApiClient.create({
+    required String host,
+    required SecureStore secureStore,
+    bool sendToken = false,
+  }) {
+    return ApiClient(
+      http.Client(),
+      host: host,
+      secureStore: secureStore,
+      sendToken: sendToken,
+    );
+  }
+
+  /// The timeout is changed in one place.
+  static const defaultTimeout = Duration(seconds: 10);
 
   final http.Client _client;
   final String host;
   final SecureStore secureStore;
 
-  static const _timeout = Duration(seconds: 10);
+  /// true — add the user token (Authorization: Bearer).
+  /// Only the auth API (dummyjson) needs it.
+  final bool sendToken;
+  final Duration timeout;
 
   Future<dynamic> get(String path, {Map<String, String>? query}) {
     return _send('GET', path, query: query);
@@ -40,22 +67,18 @@ class ApiClient {
     Map<String, String>? query,
     Map<String, dynamic>? body,
   }) async {
-    final uri = Uri.https(host, path, query);
-    final token = await secureStore.readToken();
-
-    final request = http.Request(method, uri);
-
+    final request = http.Request(method, Uri.https(host, path, query));
     request.headers['Accept'] = 'application/json';
 
-    if (host == 'dummyjson.com' &&
-        path != '/auth/login' &&
-        token != null &&
-        token.isNotEmpty) {
-      request.headers['Authorization'] = 'Bearer $token';
+    if (sendToken) {
+      final token = await secureStore.readToken();
+      if (token != null && token.isNotEmpty) {
+        request.headers['Authorization'] = 'Bearer $token';
+      }
     }
 
     if (body != null) {
-      request.headers['Content-Type'] = 'application/json';
+      request.headers['Content-Type'] = 'application/json; charset=utf-8';
       request.body = jsonEncode(body);
     }
 
@@ -65,9 +88,10 @@ class ApiClient {
       final response = await _client
           .send(request)
           .then(http.Response.fromStream)
-          .timeout(_timeout);
+          .timeout(timeout);
 
       if (kDebugMode) {
+        // method, path, status, time — the token is never logged
         log(
           '$method $path ${response.statusCode} '
           '${stopwatch.elapsedMilliseconds}ms',
@@ -75,8 +99,7 @@ class ApiClient {
         );
       }
 
-      _check(response.statusCode, method);
-
+      _check(response.statusCode);
       return _decode(response);
     } on SocketException {
       throw const NoConnectionException();
@@ -84,53 +107,26 @@ class ApiClient {
       throw const NoConnectionException();
     } on http.ClientException {
       throw const NoConnectionException();
-    } finally {
-      stopwatch.stop();
     }
   }
 
-  void _check(int statusCode, String method) {
+  void _check(int statusCode) {
     if (statusCode == 401) {
-      if (host == 'api.restcountries.com') {
-        throw const BadResponseException(
-          'Countries API authorization failed. '
-          'Check the API configuration.',
-        );
-      }
-
-      throw const UnauthorizedException();
+      // 401 means "session expired" only if we sent a token.
+      // Otherwise it is a configuration error, e.g. a wrong countries API key.
+      if (sendToken) throw const UnauthorizedException();
+      throw const BadResponseException('API key rejected (401)');
     }
-
-    if (statusCode == 404) {
-      throw const NotFoundException();
-    }
-
-    if (statusCode >= 500) {
-      throw ServerException(statusCode);
-    }
-
-    if (statusCode >= 400) {
-      throw ClientException(statusCode);
-    }
-
-    final success = switch (method) {
-      'POST' => statusCode == 200 || statusCode == 201,
-      'DELETE' => statusCode == 200 || statusCode == 204,
-      _ => statusCode >= 200 && statusCode < 300,
-    };
-
-    if (!success) {
-      throw BadResponseException('Unexpected status: $statusCode');
-    }
+    if (statusCode == 404) throw const NotFoundException();
+    if (statusCode >= 500) throw ServerException(statusCode);
+    if (statusCode >= 400) throw ClientException(statusCode);
   }
 
   dynamic _decode(http.Response response) {
-    if (response.body.isEmpty) {
-      return null;
-    }
-
+    if (response.bodyBytes.isEmpty) return null; // e.g. 204 No Content
     try {
-      return jsonDecode(response.body);
+      // utf8: Cyrillic and Kazakh letters are decoded correctly
+      return jsonDecode(utf8.decode(response.bodyBytes));
     } on FormatException {
       throw const BadResponseException('Invalid JSON');
     }
