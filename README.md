@@ -10,6 +10,8 @@ Flutter final project (Lab 2 + Final Project), KBTU — Altyngul Baisultanova.
 |---|---|---|---|
 | ![Explore](docs/screenshots/explore.png) | ![Details](docs/screenshots/details.png) | ![Trips](docs/screenshots/trips.png) | ![Form](docs/screenshots/form.png) |
 
+Demo video (2 min, main scenario): [demo-1.1.0.mp4](https://github.com/altyn26/travel-planner/releases/download/v1.1.0/demo-1.1.0.mp4)
+
 ## Run
 
 The countries API needs a free key. Copy `env/example.json` to `env/local.json` (gitignored) and put your key there.
