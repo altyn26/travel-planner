@@ -145,10 +145,11 @@ class CountryNotifier extends ChangeNotifier {
   }
 
   Future<void> _saveCache() async {
+    final cache = this.cache;
     if (cache == null) return;
 
     try {
-      await cache!.save({
+      await cache.save({
         'countries': _items.map((country) {
           return country.toJson();
         }).toList(),
@@ -161,10 +162,11 @@ class CountryNotifier extends ChangeNotifier {
   }
 
   Future<bool> _restoreCache() async {
+    final cache = this.cache;
     if (cache == null) return false;
 
     try {
-      final json = await cache!.read();
+      final json = await cache.read();
 
       if (json == null || _disposed) return false;
 

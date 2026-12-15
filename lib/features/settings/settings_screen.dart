@@ -224,6 +224,7 @@ class SettingsScreen extends StatelessWidget {
         CircleAvatar(
           radius: 48,
           backgroundImage: !kIsWeb && settings.photoPath != null
+              // `!` is safe: photoPath was checked for null in the line above.
               ? FileImage(File(settings.photoPath!))
               : null,
           child: kIsWeb || settings.photoPath == null

@@ -36,6 +36,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _login() async {
+    // `!` is safe: the Form with _formKey is always built while this button exists.
     if (!_formKey.currentState!.validate()) return;
 
     FocusScope.of(context).unfocus();
