@@ -172,6 +172,7 @@ class _TripFormScreenState extends State<TripFormScreen> {
   }
 
   void _save() {
+    // `!` is safe: the Form with _formKey is always built while this button exists.
     if (!_formKey.currentState!.validate()) return;
 
     if (_endDate.isBefore(_startDate)) {

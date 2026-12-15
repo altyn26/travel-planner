@@ -2,6 +2,15 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com).
 
+## [1.1.0] — 2026-12-16
+
+### Added
+- Badge with the number of trips on the My Trips tab (`context.select`, rebuilds only when the count changes).
+- iOS permission texts for the camera and the photo library.
+
+### Changed
+- Every `!` either removed (country cache) or explained in a comment next to it.
+
 ## [1.0.0] — 2026-12-08
 
 ### Added
